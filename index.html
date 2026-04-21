@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1a1a18">
+  <title>离舍确认</title>
+  <style>
+    /* ========== 重置与变量 ========== */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #1a1a18;
+      --fg: #f5f0e8;
+      --fg-muted: rgba(245, 240, 232, 0.5);
+      --fg-subtle: rgba(245, 240, 232, 0.35);
+      --fg-faint: rgba(245, 240, 232, 0.25);
+      --fg-ghost: rgba(245, 240, 232, 0.15);
+      --accent: #c4a87c;
+      --accent-muted: rgba(196, 168, 124, 0.5);
+      --accent-faint: rgba(196, 168, 124, 0.3);
+      --divider: rgba(196, 168, 124, 0.15);
+    }
+
+    html {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* ========== 页面容器 ========== */
+    .page {
+      position: fixed;
+      inset: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .page.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ========== 首屏引导页 ========== */
+    #landing {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      background: var(--bg);
+    }
+
+    .landing-inner {
+      text-align: center;
+    }
+
+    .landing-day {
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--fg-subtle);
+      letter-spacing: 0.1em;
+      margin-bottom: 20px;
+      animation: fadeInUp 1s ease both;
+      animation-delay: 0.3s;
+    }
+
+    .landing-text {
+      font-size: 22px;
+      font-weight: 300;
+      color: var(--fg);
+      letter-spacing: 0.1em;
+      line-height: 1.6;
+      animation: fadeInUp 1s ease both;
+      animation-delay: 0.6s;
+    }
+
+    .landing-enter {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      background: none;
+      border: none;
+      cursor: pointer;
+      margin-top: 80px;
+      padding: 12px 24px;
+      animation: fadeInUp 1s ease both;
+      animation-delay: 0.9s;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+
+    .enter-text {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      font-family: inherit;
+    }
+
+    .enter-line {
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: var(--accent);
+      margin-top: 10px;
+      transition: width 0.4s ease;
+    }
+
+    .landing-enter:active .enter-line {
+      width: 48px;
+    }
+
+    /* ========== 主内容页 ========== */
+    #content {
+      z-index: 5;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+      overscroll-behavior-y: contain;
+      padding-top: env(safe-area-inset-top, 16px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px);
+      background: var(--bg);
+    }
+
+    #content::-webkit-scrollbar {
+      display: none;
+    }
+
+    #content {
+      scrollbar-width: none;
+    }
+
+    /* 编辑按钮 */
+    #edit-btn {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 16px) + 16px);
+      right: 24px;
+      background: none;
+      border: none;
+      color: var(--fg-faint);
+      font-size: 13px;
+      font-weight: 300;
+      font-family: inherit;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      padding: 12px;
+      z-index: 20;
+      transition: color 0.3s ease;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+
+    #edit-btn:active {
+      color: var(--fg-muted);
+    }
+
+    /* 内容容器 */
+    .content-wrap {
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* 顶部区域 */
+    .section-date {
+      text-align: center;
+      padding-top: 64px;
+      font-size: 12px;
+      font-weight: 300;
+      color: var(--fg-subtle);
+      letter-spacing: 0.1em;
+    }
+
+    .section-title {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--fg);
+      letter-spacing: 0.05em;
+    }
+
+    .section-subtitle {
+      text-align: center;
+      margin-top: 8px;
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--fg-muted);
+      letter-spacing: 0.02em;
+    }
+
+    /* 分隔线 */
+    .divider {
+      width: 100%;
+      max-width: 420px;
+      margin: 48px auto 0;
+      height: 1px;
+      background: var(--divider);
+    }
+
+    /* 区域标题 */
+    .area-title {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+    }
+
+    /* 今日额外物品 */
+    .today-items {
+      text-align: center;
+      margin-top: 24px;
+    }
+
+    .today-item {
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--fg);
+      line-height: 1.8;
+      letter-spacing: 0.05em;
+    }
+
+    .today-empty {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--fg-subtle);
+      font-style: italic;
+      letter-spacing: 0.05em;
+      padding: 8px 0;
+    }
+
+    /* 固定物品 */
+    .essentials-items {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--fg);
+      letter-spacing: 0.08em;
+      line-height: 1.6;
+    }
+
+    .essentials-separator {
+      color: var(--fg-muted);
+      margin: 0 0.3em;
+    }
+
+    /* 周计划 */
+    .weekly-plan {
+      margin-top: 24px;
+    }
+
+    .weekly-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 8px 0;
+      font-size: 13px;
+      font-weight: 300;
+    }
+
+    .weekly-day {
+      min-width: 2.5em;
+      text-align: right;
+    }
+
+    .weekly-row.today .weekly-day {
+      color: var(--accent);
+    }
+
+    .weekly-row:not(.today) .weekly-day {
+      color: var(--accent-muted);
+    }
+
+    .weekly-items {
+      color: var(--fg);
+      text-align: left;
+    }
+
+    .weekly-empty {
+      color: var(--fg-ghost);
+    }
+
+    /* 底部 */
+    .content-footer {
+      text-align: center;
+      margin-top: 64px;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      font-size: 11px;
+      font-weight: 300;
+      color: var(--fg-faint);
+      letter-spacing: 0.05em;
+    }
+
+    /* ========== 编辑遮罩 ========== */
+    #edit-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 90;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    #edit-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ========== 编辑面板 ========== */
+    #edit-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 85%;
+      max-width: 380px;
+      height: 100%;
+      background: var(--bg);
+      z-index: 100;
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    #edit-panel.visible {
+      transform: translateX(0);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      padding: 20px 24px 12px;
+      gap: 16px;
+    }
+
+    #panel-close {
+      background: none;
+      border: none;
+      color: var(--fg-muted);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 8px;
+      line-height: 1;
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+    }
+
+    #panel-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 24px 24px;
+      scrollbar-width: none;
+    }
+
+    #panel-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* 表单样式 */
+    .field-group {
+      margin-bottom: 28px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+
+    .field-input {
+      width: 100%;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--fg-ghost);
+      color: var(--fg);
+      font-size: 15px;
+      font-weight: 300;
+      font-family: inherit;
+      padding: 8px 0;
+      outline: none;
+      letter-spacing: 0.02em;
+      transition: border-color 0.3s ease;
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-appearance: none;
+      border-radius: 0;
+    }
+
+    .field-input:focus {
+      border-color: var(--accent-faint);
+    }
+
+    .field-input::placeholder {
+      color: var(--fg-ghost);
+    }
+
+    .field-textarea {
+      width: 100%;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--fg-ghost);
+      color: var(--fg);
+      font-size: 14px;
+      font-weight: 300;
+      font-family: inherit;
+      padding: 8px 0;
+      outline: none;
+      resize: none;
+      line-height: 1.8;
+      letter-spacing: 0.02em;
+      transition: border-color 0.3s ease;
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-appearance: none;
+      border-radius: 0;
+    }
+
+    .field-textarea:focus {
+      border-color: var(--accent-faint);
+    }
+
+    .field-textarea::placeholder {
+      color: var(--fg-ghost);
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--fg-ghost);
+      margin-top: 4px;
+    }
+
+    .day-section {
+      margin-bottom: 20px;
+    }
+
+    .day-label {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--accent-muted);
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+
+    .day-label.is-today {
+      color: var(--accent);
+    }
+
+    .panel-footer {
+      padding: 16px 24px calc(env(safe-area-inset-bottom, 0px) + 20px);
+      text-align: center;
+    }
+
+    #save-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 12px 24px;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+    }
+
+    .save-text {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      font-family: inherit;
+      transition: opacity 0.3s ease;
+    }
+
+    .save-line {
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: var(--accent);
+      margin-top: 10px;
+      transition: width 0.4s ease;
+    }
+
+    #save-btn:active .save-line {
+      width: 48px;
+    }
+
+    /* ========== 动画 ========== */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ========== 无障碍 ========== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 首屏引导页 -->
+  <div id="landing" class="page">
+    <div class="landing-inner">
+      <p class="landing-day" id="landing-day"></p>
+      <h1 class="landing-text">离开之前，确认一切</h1>
+      <button class="landing-enter" id="enter-btn" aria-label="进入全屏">
+        <span class="enter-text">进入</span>
+        <span class="enter-line"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 主内容页 -->
+  <div id="content" class="page hidden">
+    <button id="edit-btn" aria-label="编辑内容">编辑</button>
+    <div id="content-body"></div>
+  </div>
+
+  <!-- 编辑遮罩 -->
+  <div id="edit-overlay"></div>
+
+  <!-- 编辑面板 -->
+  <div id="edit-panel">
+    <div class="panel-header">
+      <button id="panel-close" aria-label="关闭编辑面板">✕</button>
+      <h2 class="panel-title">编辑</h2>
+    </div>
+    <div id="panel-body"></div>
+    <div class="panel-footer">
+      <button id="save-btn" aria-label="保存修改">
+        <span class="save-text">保存</span>
+        <span class="save-line"></span>
+      </button>
+    </div>
+  </div>
+
+  <noscript>
+    <p style="text-align:center;color:#f5f0e8;margin-top:40vh;font-family:sans-serif;">
+      请启用 JavaScript 以使用此页面
+    </p>
+  </noscript>
+
+  <script>
+    /* ========== 常量与默认数据 ========== */
+    const STORAGE_KEY = 'reminder-card-data';
+    const DAYS_ORDER = ['周一', '周二', '周三', '周四', '周五', '周六', '周天'];
+    const JS_DAY_MAP = {
+      1: '周一', 2: '周二', 3: '周三',
+      4: '周四', 5: '周五', 6: '周六', 0: '周天'
+    };
+
+    function getDefaultData() {
+      return {
+        title: '离舍确认',
+        subtitle: '离开宿舍前的最后一分钟',
+        essentials: ['水杯', '耳机', '解压泥'],
+        weeklyExtras: {
+          '周一': [], '周二': [],
+          '周三': ['篮球鞋', '洗面奶'],
+          '周四': [], '周五': [], '周六': [],
+          '周天': ['洗面奶']
+        }
+      };
+    }
+
+    /* ========== 工具函数 ========== */
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function getTodayLabel() {
+      return JS_DAY_MAP[new Date().getDay()];
+    }
+
+    /* ========== 数据读写 ========== */
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultData();
+        const data = JSON.parse(raw);
+        if (!data.title || !data.weeklyExtras) return getDefaultData();
+        DAYS_ORDER.forEach(function(day) {
+          if (!Array.isArray(data.weeklyExtras[day])) {
+            data.weeklyExtras[day] = [];
+          }
+        });
+        if (!Array.isArray(data.essentials)) {
+          data.essentials = [];
+        }
+        return data;
+      } catch (e) {
+        return getDefaultData();
+      }
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    /* ========== 渲染：主内容页 ========== */
+    function renderContent(data) {
+      var today = getTodayLabel();
+      var todayExtras = data.weeklyExtras[today] || [];
+
+      // 今日额外物品
+      var todayExtrasHTML;
+      if (todayExtras.length > 0) {
+        todayExtrasHTML = todayExtras
+          .map(function(item) {
+            return '<div class="today-item">' + escapeHTML(item) + '</div>';
+          })
+          .join('');
+      } else {
+        todayExtrasHTML = '<div class="today-empty">今日只带随身之物</div>';
+      }
+
+      // 固定物品
+      var essentialsHTML;
+      if (data.essentials.length > 0) {
+        essentialsHTML = data.essentials
+          .map(function(item) { return escapeHTML(item); })
+          .join('<span class="essentials-separator"> · </span>');
+      } else {
+        essentialsHTML = '<span class="today-empty">未设置</span>';
+      }
+
+      // 周计划
+      var weeklyHTML = DAYS_ORDER
+        .map(function(day) {
+          var isToday = day === today;
+          var items = data.weeklyExtras[day] || [];
+          var itemsStr;
+          if (items.length > 0) {
+            itemsStr = items.map(function(i) { return escapeHTML(i); }).join('、');
+          } else {
+            itemsStr = '<span class="weekly-empty">—</span>';
+          }
+          return '<div class="weekly-row' + (isToday ? ' today' : '') + '">' +
+            '<span class="weekly-day">' + escapeHTML(day) + '</span>' +
+            '<span class="weekly-items">' + itemsStr + '</span>' +
+            '</div>';
+        })
+        .join('');
+
+      document.getElementById('content-body').innerHTML =
+        '<div class="content-wrap">' +
+          '<div class="section-date">· ' + escapeHTML(today) + ' ·</div>' +
+          '<div class="section-title">' + escapeHTML(data.title) + '</div>' +
+          '<div class="section-subtitle">' + escapeHTML(data.subtitle) + '</div>' +
+          '<div class="divider"></div>' +
+          '<div class="area-title">今日额外</div>' +
+          '<div class="today-items">' + todayExtrasHTML + '</div>' +
+          '<div class="divider"></div>' +
+          '<div class="area-title">随身之物</div>' +
+          '<div class="essentials-items">' + essentialsHTML + '</div>' +
+          '<div class="divider"></div>' +
+          '<div class="area-title">周计划</div>' +
+          '<div class="weekly-plan">' + weeklyHTML + '</div>' +
+          '<div class="content-footer">触碰 NFC · 确认离舍</div>' +
+        '</div>';
+    }
+
+    /* ========== 渲染：编辑面板表单 ========== */
+    function renderEditForm(data) {
+      var today = getTodayLabel();
+      var essentialsText = data.essentials.join('\n');
+
+      var weeklyFieldsHTML = DAYS_ORDER
+        .map(function(day) {
+          var isToday = day === today;
+          var items = (data.weeklyExtras[day] || []).join('\n');
+          return '<div class="day-section">' +
+            '<div class="day-label' + (isToday ? ' is-today' : '') + '">' +
+              escapeHTML(day) + (isToday ? ' · 今天' : '') +
+            '</div>' +
+            '<textarea class="field-textarea" id="edit-' + day + '" rows="2" ' +
+              'placeholder="每行一件">' + escapeHTML(items) + '</textarea>' +
+          '</div>';
+        })
+        .join('');
+
+      document.getElementById('panel-body').innerHTML =
+        '<div class="field-group">' +
+          '<label class="field-label">标题</label>' +
+          '<input class="field-input" type="text" id="edit-title" value="' + escapeHTML(data.title) + '">' +
+        '</div>' +
+        '<div class="field-group">' +
+          '<label class="field-label">副标题</label>' +
+          '<input class="field-input" type="text" id="edit-subtitle" value="' + escapeHTML(data.subtitle) + '">' +
+        '</div>' +
+        '<div class="field-group">' +
+          '<label class="field-label">随身之物</label>' +
+          '<textarea class="field-textarea" id="edit-essentials" rows="3" ' +
+            'placeholder="每行一件">' + escapeHTML(essentialsText) + '</textarea>' +
+          '<div class="field-hint">每行一件物品</div>' +
+        '</div>' +
+        '<div class="field-group">' +
+          '<label class="field-label">周计划</label>' +
+          weeklyFieldsHTML +
+        '</div>';
+
+      // 自动调整 textarea 高度
+      autoResizeTextareas();
+    }
+
+    /* ========== textarea 自动高度 ========== */
+    function autoResizeTextareas() {
+      var textareas = document.querySelectorAll('#panel-body textarea');
+      textareas.forEach(function(ta) {
+        ta.style.height = 'auto';
+        ta.style.height = ta.scrollHeight + 'px';
+      });
+    }
+
+    /* ========== 全屏控制 ========== */
+    function enterFullscreen() {
+      var el = document.documentElement;
+      var requestFn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (requestFn) {
+        requestFn.call(el).catch(function() {
+          // 全屏被拒绝，静默降级
+        });
+      }
+      // 无论全屏是否成功，都进入内容页
+      showContent();
+    }
+
+    /* ========== 页面切换 ========== */
+    function showContent() {
+      var landing = document.getElementById('landing');
+      var content = document.getElementById('content');
+
+      landing.classList.add('hidden');
+
+      setTimeout(function() {
+        content.classList.remove('hidden');
+        renderContent(currentData);
+        content.scrollTop = 0;
+      }, 700);
+    }
+
+    /* ========== 编辑面板控制 ========== */
+    function openEditPanel() {
+      var overlay = document.getElementById('edit-overlay');
+      var panel = document.getElementById('edit-panel');
+
+      renderEditForm(currentData);
+
+      document.getElementById('edit-btn').style.visibility = 'hidden';
+      overlay.classList.add('visible');
+      panel.classList.add('visible');
+    }
+
+    function closeEditPanel() {
+      var overlay = document.getElementById('edit-overlay');
+      var panel = document.getElementById('edit-panel');
+
+      overlay.classList.remove('visible');
+      panel.classList.remove('visible');
+      document.getElementById('edit-btn').style.visibility = '';
+    }
+
+    function handleSave() {
+      // 收集标题和副标题
+      var title = document.getElementById('edit-title').value.trim() || '离舍确认';
+      var subtitle = document.getElementById('edit-subtitle').value.trim();
+
+      // 收集固定物品
+      var essentials = document.getElementById('edit-essentials').value
+        .split('\n')
+        .map(function(s) { return s.trim(); })
+        .filter(function(s) { return s.length > 0; });
+
+      // 收集每日额外物品
+      var weeklyExtras = {};
+      DAYS_ORDER.forEach(function(day) {
+        weeklyExtras[day] = document.getElementById('edit-' + day).value
+          .split('\n')
+          .map(function(s) { return s.trim(); })
+          .filter(function(s) { return s.length > 0; });
+      });
+
+      var newData = {
+        title: title,
+        subtitle: subtitle,
+        essentials: essentials,
+        weeklyExtras: weeklyExtras
+      };
+
+      saveData(newData);
+      currentData = newData;
+
+      // 重新渲染内容
+      renderContent(currentData);
+
+      // 保存反馈：按钮文字瞬变
+      var saveText = document.querySelector('.save-text');
+      saveText.textContent = '已保存';
+
+      setTimeout(function() {
+        closeEditPanel();
+        setTimeout(function() {
+          saveText.textContent = '保存';
+        }, 400);
+      }, 800);
+    }
+
+    /* ========== 初始化 ========== */
+    var currentData = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      currentData = loadData();
+
+      // 首屏星期
+      var today = getTodayLabel();
+      document.getElementById('landing-day').textContent = '· ' + today + ' ·';
+
+      // 进入按钮
+      document.getElementById('enter-btn').addEventListener('click', enterFullscreen);
+
+      // 编辑按钮
+      document.getElementById('edit-btn').addEventListener('click', openEditPanel);
+
+      // 关闭面板
+      document.getElementById('panel-close').addEventListener('click', closeEditPanel);
+      document.getElementById('edit-overlay').addEventListener('click', closeEditPanel);
+
+      // 保存按钮
+      document.getElementById('save-btn').addEventListener('click', handleSave);
+
+      // textarea 实时自动高度
+      document.getElementById('panel-body').addEventListener('input', function(e) {
+        if (e.target.tagName === 'TEXTAREA') {
+          e.target.style.height = 'auto';
+          e.target.style.height = e.target.scrollHeight + 'px';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
